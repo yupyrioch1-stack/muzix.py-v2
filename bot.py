@@ -314,12 +314,13 @@ def main():
 
     logger.info(f"🚀 Webhook mode | {WEBHOOK_URL} | port {PORT}")
 
-    # ★ Webhook mode — Render free tier အတွက်
+    # ★ Webhook mode — Python 3.12+ compatible
     app.run_webhook(
         listen="0.0.0.0",
         port=PORT,
         webhook_url=f"{WEBHOOK_URL}/webhook",
         url_path="/webhook",
+        stop_signals=[],
     )
 
 
