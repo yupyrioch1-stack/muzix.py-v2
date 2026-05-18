@@ -28,13 +28,15 @@ logger = logging.getLogger(__name__)
 # ─────────────────────────────────────────
 #  Config
 # ─────────────────────────────────────────
-TOKEN = os.environ.get("TELEGRAM_TOKEN")
+TOKEN       = os.environ.get("TELEGRAM_TOKEN")
+WEBHOOK_URL = os.environ.get("WEBHOOK_URL")   # https://your-app.onrender.com
+PORT        = int(os.environ.get("PORT", 8443))
 
 YOUTUBE_REGEX = re.compile(
     r"(https?://)?(www\.)?(youtube\.com/watch\?v=|youtu\.be/)[\w\-]+"
 )
 
-PAGE_SIZE = 5  # /list တစ်ခါ ပြမယ့် track အရေအတွက်
+PAGE_SIZE = 5
 
 
 # ─────────────────────────────────────────
@@ -294,29 +296,31 @@ async def cmd_help(update: Update, context: ContextTypes.DEFAULT_TYPE):
 # ─────────────────────────────────────────
 def main():
     if not TOKEN:
-        raise ValueError("TELEGRAM_TOKEN environment variable မရှိဘူး။")
+        raise ValueError("TELEGRAM_TOKEN မရှိဘူး။")
+    if not WEBHOOK_URL:
+        raise ValueError("WEBHOOK_URL မရှိဘူး။")
 
     db.init()
 
     app = Application.builder().token(TOKEN).build()
 
-    # Handlers
-    app.add_handler(CommandHandler("help", cmd_help))
+    app.add_handler(CommandHandler("help",   cmd_help))
     app.add_handler(CommandHandler("search", cmd_search))
-    app.add_handler(CommandHandler("list", cmd_list))
-    app.add_handler(CommandHandler("stats", cmd_stats))
+    app.add_handler(CommandHandler("list",   cmd_list))
+    app.add_handler(CommandHandler("stats",  cmd_stats))
     app.add_handler(CallbackQueryHandler(callback_list, pattern=r"^list:\d+$"))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
+    app.add_handler(MessageHandler(filters.UpdateType.CHANNEL_POSTS, handle_message))
 
-    # Messages + channel posts (YouTube links)
-    app.add_handler(
-        MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message)
-    )
-    app.add_handler(
-        MessageHandler(filters.UpdateType.CHANNEL_POSTS, handle_message)
-    )
+    logger.info(f"🚀 Webhook mode | {WEBHOOK_URL} | port {PORT}")
 
-    logger.info("🚀 Bot starting …")
-    app.run_polling(drop_pending_updates=True)
+    # ★ Webhook mode — Render free tier အတွက်
+    app.run_webhook(
+        listen="0.0.0.0",
+        port=PORT,
+        webhook_url=f"{WEBHOOK_URL}/webhook",
+        url_path="/webhook",
+    )
 
 
 if __name__ == "__main__":

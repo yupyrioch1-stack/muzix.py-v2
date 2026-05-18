@@ -1,8 +1,8 @@
 services:
-  - type: worker
+  - type: web
     name: telegram-yt-bot
     runtime: python
-    buildCommand: pip install -r requirements.txt
+    buildCommand: apt-get install -y ffmpeg && pip install -r requirements.txt
     startCommand: python bot.py
     envVars:
       - key: TELEGRAM_TOKEN
@@ -11,3 +11,7 @@ services:
         sync: false
       - key: SUPABASE_KEY
         sync: false
+      - key: WEBHOOK_URL
+        sync: false
+      - key: PORT
+        value: 8443
